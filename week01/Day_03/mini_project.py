@@ -1,5 +1,5 @@
 """
-🛠️ Mini Project · Shopping Cart (LLD) (1 hr) · week01/day04/shopping_cart.py
+🛠️ Mini Project · Shopping Cart (LLD)
 
 This is a classic low-level design interview question. Money is stored in integer cents (Day 1 lesson!).
 
@@ -60,3 +60,181 @@ KeyError 'NOPE'
 Stretch: add MinSpend(threshold_cents, inner_discount), which applies inner_discount only if the subtotal ≥ threshold.
 This is composition (a discount that has a discount). Explain in a comment why that beats making it a subclass.
 """
+
+from abc import ABC, abstractmethod
+
+def format_money(amount):
+    pass
+    dollars = amount//100
+    cents = amount%100
+    if cents<10:
+        cents = f"0{(cents)}"
+    money = f"${dollars}.{cents}"
+    return money
+
+class Product:
+    def __init__(self, sku, name, price_cents):
+        self.sku = sku
+        self.name = name
+        self.price_cents = price_cents
+
+    @property
+    def price_cents(self):
+        return self._price_cents
+    @price_cents.setter
+    def price_cents(self, price_cents):
+        if price_cents <= 0:
+            raise ValueError("Price must be positive!")
+        else:
+            self._price_cents = price_cents
+
+    def __eq__(self, other_product):
+        return self.sku == other_product.sku
+
+    def __hash__(self):
+        return hash(self.sku)
+
+    def __repr__(self):
+        return f"{type(self).__name__}, sku={self.sku}, name={self.name}, price_cents={self.price_cents}"
+
+class Discount(ABC):
+    @abstractmethod
+    def amount_off(self, subtotal_cents):
+        raise NotImplementedError
+
+class PercentOff(Discount):
+    def __init__(self, percent):
+        self.percent = percent
+
+    @property
+    def percent(self):
+        return self._percent
+
+    @percent.setter
+    def percent(self, percent):
+        if percent < 0 or percent > 100:
+            raise ValueError("Percent should be between 0 and 100!")
+        else:
+            self._percent = percent
+
+    def amount_off(self, subtotal_cents):
+        return subtotal_cents * self.percent // 100
+
+class FlatOff(Discount):
+    def __init__(self, cents):
+        self.cents = cents
+
+    def amount_off(self, subtotal_cents):
+        if subtotal_cents >= self.cents:
+            return self.cents
+        else:
+            return subtotal_cents
+
+class MinSpend():
+    def __init__(self, threshold_cents, inner_discount):
+        self.threshold_cents = threshold_cents
+        self.inner_discount = inner_discount
+
+    def amount_off(self, subtotal_cents):
+        if subtotal_cents >= self.threshold_cents:
+            return self.inner_discount.amount_off(subtotal_cents)
+        else:
+            return 0
+
+class Cart:
+    def __init__(self):
+        self.cart = {}
+        self._total_cents = 0
+        self._subtotal = 0
+        self.applied_discount = None
+
+    def add(self, product, qty=1):
+        if qty < 1:
+            raise ValueError("qty must be positive!")
+        if self.cart.get(product.sku):
+            self.cart[product.sku][1] += qty
+        else:
+            self.cart[product.sku] = [product, qty]
+
+    def remove(self, sku):
+        self.cart.pop(sku)
+        if self.applied_discount:
+            self.apply(self.applied_discount)
+
+    def __len__(self):
+        len=0
+        for item in self.cart.values():
+            len += item[1]
+        return len
+
+    @property
+    def subtotal(self):
+        sumt = 0
+        for item in self.cart.values():
+            sumt += item[0].price_cents * item[1]
+        self._total_cents = sumt
+        self._subtotal = sumt
+        return self._subtotal
+
+    @subtotal.setter
+    def subtotal(self, new_val):
+        self._subtotal = new_val
+
+    def apply(self, discount):
+        self.applied_discount = discount
+        amount_to_be_deducted = discount.amount_off(self.subtotal)
+        original_val = self.subtotal
+        self._total_cents = original_val - amount_to_be_deducted
+
+    def subtotal_cents(self):
+        return self.subtotal
+
+    def total_cents(self):
+        return self._total_cents
+
+    def __repr__(self):
+        return f"{type(self).__name__} (lines={len(list(self.cart.keys()))}, items={self.__len__()}, sub_total={format_money(self.total_cents())}, total={format_money(self.subtotal)})"
+
+
+
+keyboard = Product("KB-1", "Mechanical Keyboard", 8999)
+mouse = Product("MS-1", "Wireless Mouse", 2499)
+cable = Product("CB-1", "USB-C Cable", 999)
+
+cart = Cart()
+cart.add(keyboard)
+print(cart)
+cart.add(mouse, 2)
+cart.add(cable, 3)
+cart.add(mouse)                         # merges → mouse qty 3
+print(len(cart))
+print(format_money(cart.subtotal_cents()))
+cart.apply(PercentOff(10))
+print(format_money(cart.total_cents()))
+cart.remove("CB-1")
+print(cart)
+cart.apply(FlatOff(50_000))
+print(format_money(cart.total_cents()))
+print(mouse == Product("MS-1", "Mouse v2", 1999), len({mouse, Product("MS-1", "x", 1)}))
+
+for bad in (lambda: Product("X", "x", 0), lambda: cart.add(mouse, 0), lambda: cart.remove("NOPE")):
+    try:
+        bad()
+    except (ValueError, KeyError) as e:
+        print(type(e).__name__, e)
+
+# Expected output:
+
+# 7
+# $194.93
+# $175.44
+# Cart(lines=2, items=4, total=$148.47)
+# $0.00
+# True 1
+# ValueError price must be positive
+# ValueError qty must be positive
+# KeyError 'NOPE'
+discount2 = PercentOff(1)
+cart.apply(MinSpend(200, discount2))
+print(cart)
+# Result: Cart (lines=2, items=4, sub_total=$163.32, total=$164.96)
