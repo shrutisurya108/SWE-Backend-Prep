@@ -10,7 +10,7 @@ class Solution:
     def isAnagram(self, s: str, t: str) -> bool:
         # Before diving into making character counts dict, we can check and reject if the 2 strings are of unequal length
         # Time complexity of len() is O(1)
-        if len(s) != len(t): return False 
+        if len(s) != len(t): return False
         # Approach 1, using a dict to keep a count of all chars in the string
         # Time complexity = O(n+m), n=length of s, m=length of t
         # Space complexity = O(n+m), n=length of s, m=length of t (worst case, if all chars in both strings are distinct)

@@ -1,3 +1,132 @@
+# Implementation from Day_03 review
+from abc import ABC, abstractmethod
+
+def format_money(cents: int) -> str:
+    sign = "-" if cents < 0 else ""
+    dollars, rem = divmod(abs(cents), 100)
+    return f"{sign}${dollars:,}.{rem:02d}"           # :, adds thousands separators; :02d pads 5 → 05
+
+class Product:
+    def __init__(self, sku: str, name: str, price_cents: int):
+        if price_cents <= 0:
+            raise ValueError("price must be positive")
+        self.sku, self.name, self.price_cents = sku, name, price_cents
+
+    def __eq__(self, other):
+        if not isinstance(other, Product):
+            return NotImplemented                     # lets Python try other.__eq__ / fall back to False
+        return self.sku == other.sku
+
+    def __hash__(self):
+        return hash(self.sku)
+
+    def __repr__(self):
+        return f"Product({self.sku!r}, {self.name!r}, {self.price_cents})"
+
+class Discount(ABC):
+    @abstractmethod
+    def amount_off(self, subtotal_cents: int) -> int: ...
+
+class PercentOff(Discount):
+    def __init__(self, percent: int):
+        if not 0 < percent <= 100:
+            raise ValueError("percent must be in (0, 100]")
+        self.percent = percent
+    def amount_off(self, subtotal_cents):
+        return subtotal_cents * self.percent // 100
+
+class FlatOff(Discount):
+    def __init__(self, cents: int):
+        if cents <= 0:
+            raise ValueError("discount must be positive")
+        self.cents = cents
+    def amount_off(self, subtotal_cents):
+        return min(self.cents, subtotal_cents)        # never below $0
+
+class MinSpend(Discount):
+    """Composition: wraps ANY discount. A subclass approach would need MinSpendPercentOff,
+    MinSpendFlatOff, MinSpendBuyOneGetOne… one class per combination (class explosion)."""
+    def __init__(self, threshold_cents: int, inner: Discount):
+        self.threshold_cents, self.inner = threshold_cents, inner
+    def amount_off(self, subtotal_cents):
+        return self.inner.amount_off(subtotal_cents) if subtotal_cents >= self.threshold_cents else 0
+
+class Cart:
+    def __init__(self):
+        self._lines: dict[str, list] = {}             # sku → [product, qty]; O(1) merge/remove by sku
+        self._discount: Discount | None = None        # source of truth: lines + discount. Nothing else.
+
+    def add(self, product: Product, qty: int = 1):
+        if qty <= 0:
+            raise ValueError("qty must be positive")
+        if product.sku in self._lines:
+            self._lines[product.sku][1] += qty
+        else:
+            self._lines[product.sku] = [product, qty]
+
+    def remove(self, sku: str):
+        if sku not in self._lines:
+            raise KeyError(sku)
+        del self._lines[sku]
+
+    def apply(self, discount: Discount):
+        self._discount = discount
+
+    def subtotal_cents(self) -> int:                  # computed every time → can never be stale
+        return sum(p.price_cents * q for p, q in self._lines.values())
+
+    def total_cents(self) -> int:
+        sub = self.subtotal_cents()
+        return sub - (self._discount.amount_off(sub) if self._discount else 0)
+
+    def __len__(self):
+        return sum(q for _, q in self._lines.values())
+
+    def __repr__(self):
+        return f"Cart(lines={len(self._lines)}, items={len(self)}, total={format_money(self.total_cents())})"
+
+
+keyboard = Product("KB-1", "Mechanical Keyboard", 8999)
+mouse = Product("MS-1", "Wireless Mouse", 2499)
+cable = Product("CB-1", "USB-C Cable", 999)
+
+cart = Cart()
+cart.add(keyboard)
+cart.add(mouse, 2)
+cart.add(cable, 3)
+cart.add(mouse)                         # merges → mouse qty 3
+print(len(cart))
+print(format_money(cart.subtotal_cents()))
+cart.apply(PercentOff(10))
+print(format_money(cart.total_cents()))
+cart.remove("CB-1")
+print(cart)
+cart.apply(FlatOff(50_000))
+print(format_money(cart.total_cents()))
+print(mouse == Product("MS-1", "Mouse v2", 1999), len({mouse, Product("MS-1", "x", 1)}))
+
+for bad in (lambda: Product("X", "x", 0), lambda: cart.add(mouse, 0), lambda: cart.remove("NOPE")):
+    try:
+        bad()
+    except (ValueError, KeyError) as e:
+        print(type(e).__name__, e)
+
+# Expected output:
+
+# 7
+# $194.93
+# $175.44
+# Cart(lines=2, items=4, total=$148.47)
+# $0.00
+# True 1
+# ValueError price must be positive
+# ValueError qty must be positive
+# KeyError 'NOPE'
+
+exit() # Just to ensure program runs only till here for this script.
+
+
+# My orginal implementation
 """
 🛠️ Mini Project · Shopping Cart (LLD)
 
@@ -84,18 +213,20 @@ class Product:
     @price_cents.setter
     def price_cents(self, price_cents):
         if price_cents <= 0:
-            raise ValueError("Price must be positive!")
+            raise ValueError("price must be positive!")
         else:
             self._price_cents = price_cents
 
     def __eq__(self, other_product):
+        if not isinstance(other_product, Product):
+            return NotImplemented
         return self.sku == other_product.sku
 
     def __hash__(self):
         return hash(self.sku)
 
     def __repr__(self):
-        return f"{type(self).__name__}, sku={self.sku}, name={self.name}, price_cents={self.price_cents}"
+        return f"{type(self).__name__}, sku={self.sku}!r, name={self.name}, price_cents={self.price_cents}!r"
 
 class Discount(ABC):
     @abstractmethod
@@ -112,7 +243,7 @@ class PercentOff(Discount):
 
     @percent.setter
     def percent(self, percent):
-        if percent < 0 or percent > 100:
+        if percent <= 0 or percent > 100:
             raise ValueError("Percent should be between 0 and 100!")
         else:
             self._percent = percent
@@ -122,6 +253,8 @@ class PercentOff(Discount):
 
 class FlatOff(Discount):
     def __init__(self, cents):
+        if cents < 0:
+            raise ValueError("FlatOff amount must be positive!")
         self.cents = cents
 
     def amount_off(self, subtotal_cents):
@@ -130,7 +263,7 @@ class FlatOff(Discount):
         else:
             return subtotal_cents
 
-class MinSpend():
+class MinSpend(Discount):
     def __init__(self, threshold_cents, inner_discount):
         self.threshold_cents = threshold_cents
         self.inner_discount = inner_discount

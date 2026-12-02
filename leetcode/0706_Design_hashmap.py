@@ -1,27 +1,65 @@
 class MyHashMap:
+    _INITIAL_CAPACITY = 8
+    _MAX_LOAD = 0.75
 
     def __init__(self):
-        self.hashmap = []
+        self._buckets = [[] for _ in range(self._INITIAL_CAPACITY)]
+        self._size = 0
 
-    def put(self, key: int, value: int) -> None:  # put operation takes O(n) time, no extra space
-        found = False
-        for i in range(len(self.hashmap)):
-            if self.hashmap[i][0]==key:
-                self.hashmap[i][1] = value
-                found = True
-        if not found:
-            self.hashmap.append([key, value])
+    def _bucket(self, key):
+        return self._buckets[hash(key) % len(self._buckets)]
 
-    def get(self, key: int) -> int:  # get operation takes O(n) time, no extra space
-        for i in self.hashmap:
-            if i[0]==key:
-                return i[1]
+    def put(self, key, value):
+        # amortized O(1), each resize is O(n), but resizing doubles the capacity,
+        # so resizing happens at O(1) per insert at avg
+        bucket = self._bucket(key)
+        for pair in bucket:
+            if pair[0] == key:
+                pair[1] = value
+                return
+        bucket.append([key, value])
+        self._size += 1
+        if self._size / len(self._buckets) > self._MAX_LOAD:
+            self._resize()
+
+    def get(self, key):
+        # O(1) for short chains, worst case O(n), if every key is in same chain
+        for k, v in self._bucket(key):
+            if k==key:
+                return v
         return -1
 
-    def remove(self, key: int) -> None:  # remove operation takes O(n) time, no extra space
-        for i in self.hashmap:
-            if i[0]==key:
-                self.hashmap.remove(i)
+    def remove(self, key):
+        bucket = self._bucket(key)
+        for i, (k,_) in enumerate(bucket):
+            if k == key:
+                bucket.pop(i)
+                self._size -=1
+                return
+        return
+
+    def _resize(self):
+        old_pairs = [pair for bucket in self._buckets for pair in bucket]
+        self._buckets = [[] for _ in range(len(self._buckets)*2)]
+        self._size = 0
+        for k, v in old_pairs:
+            self.put(k,v)
+
+    def __len__(self):
+        return self._size
+
+    def __contains__(self, key):
+        try:
+            self.get(key)
+            return True
+        except:
+            return False
+
+    def __getitem__(self, key):
+        return self.get(key)
+
+    def __setitem__(self, key, value):
+        self.put(key, value)
 
 
 # Your MyHashMap object will be instantiated and called as such:

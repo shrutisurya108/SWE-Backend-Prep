@@ -1,7 +1,7 @@
 # from collections import defaultdict
 class Solution:
     def groupAnagrams(self, strs: list[str]) -> list[list[str]]:
-        # Approach 1: Group all anagrams using a canonica key (sorted(word))
+        # Approach 1: Group all anagrams using a canonical key (sorted(word))
         # out = defaultdict(list)
         # out={}
         # result = []
@@ -10,10 +10,10 @@ class Solution:
         #     out.setdefault(canonical_key, []).append(word)
         #     # out[canonical_key].append(word)
         # return list(out.values())
-        # Time complexity for approach 1: 
-        # sorting for n words = O(n log k) (assuming n words, each of avg length k)
+        # Time complexity for approach 1:
+        # sorting for n words = O(k log k) (assuming n words, each of avg length k)
         # In the same loop, dict operations also happen
-        # total time complexity = O(n log k)
+        # total time complexity = O(nk log k)
         # Space compexity = O(n) (worst case, if every word needs a separate key-value pair in the dict)
 
         # Approach 2, using a 26-alphabet tuple for every word as key
@@ -28,7 +28,7 @@ class Solution:
         #         word_list[alpha_dict[ch]] += 1
         #     result.setdefault(tuple(word_list), []).append(word)
         #     # result[tuple(word_list)].append(word)
-        
+
         # return list(result.values())
 
         # Time complexity for approach 2:

@@ -1,31 +1,27 @@
 class MyQueue:
 
     def __init__(self):
-        self.s1 = []        # This serves as the queue implementation
+        self.s1 = []        # These 2 lists serve as the queue implementation
         self.s2 = []
 
     def push(self, x: int) -> None: # This operation takes O(1) time
         self.s1.append(x)           # Simulates stack and queue behaviour of adding the item at the last
 
+    def _shift(self):
+        if not self.s2:
+            while self.s1:
+                self.s2.append(self.s1.pop())
+
     def pop(self) -> int:           # This operation takes O(n) time, implements queue behaviour
-        while(len(self.s1)>0):
-            self.s2.append(self.s1.pop())
-        pop_val = self.s2.pop()
-        while(len(self.s2)>0):
-            self.s1.append(self.s2.pop())
-        return pop_val
+        self._shift()
+        return self.s2.pop()
 
     def peek(self) -> int:         # This operation takes O(n) time, implements queue behaviour
-        while(len(self.s1)>0):
-            self.s2.append(self.s1.pop())
-        peek_val = self.s2.pop()
-        self.s1.append(peek_val)
-        while(len(self.s2)>0):
-            self.s1.append(self.s2.pop())
-        return peek_val
+        self._shift()
+        return self.s2[-1]
 
     def empty(self) -> bool:     # This operation takes O(1) time
-        return len(self.s1)==0
+        return not self.s1 and not self.s2
 
 # Your MyQueue object will be instantiated and called as such:
 # obj = MyQueue()

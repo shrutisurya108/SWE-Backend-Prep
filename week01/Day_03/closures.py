@@ -24,8 +24,11 @@ try_acc = make_accumulator()
 assert (try_acc(5)) == 5
 assert (try_acc(3)) == 8
 
-sorted_fruits = sorted(["banana", "apple", "Cherry", "Blueberry"], key= lambda fruit: (fruit.lower(), -len(fruit)))
-assert (sorted_fruits) == ["apple", "Blueberry", "banana", "Cherry"]
+# sorted_fruits = sorted(["banana", "apple", "Cherry", "Blueberry"], key= lambda fruit: (fruit.lower(), -len(fruit)))
+sorted_fruits = sorted(["banana", "apple", "Cherry", "Blueberry"], key= lambda fruit: (fruit.lower()))
+assert (sorted_fruits) == ["apple", "banana", "Blueberry", "Cherry"]
+sorted_fruits = sorted(["banana", "apple", "Cherry", "Blueberry"], key= lambda fruit: (-len(fruit)))
+assert (sorted_fruits) == ["apple","banana","Cherry","Blueberry"]
 
 # [lambda: i for i in range(3)] returns [2, 2, 2] when called because the lambda remembers only the variable and not its value.
 # This is called late binding, and the variable's value is looked up only at last when called, and in each call, omly its latest value 2 is visible.

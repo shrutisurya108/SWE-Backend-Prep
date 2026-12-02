@@ -7,6 +7,8 @@ class Point:
         self.y = y
 
     def __eq__(self, otherPoint):
+        if not isinstance(otherPoint, Point):
+            return NotImplemented
         if self.x == otherPoint.x and self.y == otherPoint.y:
             return True
         return False
@@ -15,7 +17,7 @@ class Point:
         return Point(self.x + otherPoint.x, self.y + otherPoint.y)
 
     def __repr__(self):
-        return f"{type(self.__name__())}, x= {self.x}, y={self.y}"
+        return f"{type(self).__name__} (x= {self.x}, y={self.y})" # Day_03 review
 
     def __hash__(self):
         return hash((self.x, self.y))
@@ -27,8 +29,9 @@ assert (p1==p2) == False
 assert (p1==p3) == True
 points_set = set()
 points_set.add(p1)
-points_set.add(p1)
+points_set.add(p3) # Adding another object, for equality test # Day_03 review
 assert (len(points_set)) == 1
+# print(p1) # Works without crashing
 
 """
 Ex 2. Big-O analysis. For each function below, write the time and space complexity with a one-line reason (in a comment, no running).
@@ -76,17 +79,20 @@ def e(words):
 # String slicing takes O(1) time
 # Space complexity = O(n), because sorted() creates a new sorted array
 
+# Day_03 review:
 def f(matrix):                       # m rows, n columns
     return [sum(row) for row in matrix]
-# Time complexity = O(nm), each row sum takes m iteration, and sum operation runs for n columns, so total of n*m iterations
+# Time complexity = O(nm), each row sum takes n iteration for n columns, and sum operation runs for m rows, so total of n*m iterations
 # Space complexity = O(m), each row sum becomes 1 element in the output list, so m rows give m elements in the result list
 
+# Day_03 review
 def g(s):
     result = ""
     for ch in s:
         result = ch + result
     return result
-# Time complexity = O(n), The for loop iterates n times, n=number of characters in s
+# Time complexity = O(n^2), The for loop iterates n times, n=number of characters in s,
+# and in each loop, result is built by copying from previous result into new result, so, at most n copies, so O(n^2)
 # Space complexity = O(n), In every iteration of for loop, new string is created and concatenated to, so total of n new strings are created
 
 def h(nums, queries):                # n = len(nums), q = len(queries)
@@ -113,13 +119,13 @@ class Stack:
 
     def pop(self):
         """Stack pop operation, takes O(1) time to pop last element, no extra space, O(1) space complexity"""
-        if self.stack.is_empty():
+        if self.is_empty():
             raise IndexError("stack is empty")
         return self.stack.pop()
 
-    def peep(self):
+    def peek(self):
         """Stack peek operation, takes O(1) to find and return the last element, no extra space, O(1) space complexity"""
-        if self.stack.is_empty():
+        if self.is_empty():
             raise IndexError("stack is empty")
         return self.stack[-1]
 
@@ -130,3 +136,27 @@ class Stack:
     def __len__(self):
         """Stack len() function, takes O(1) time to return length, no extra space, O(1) space complexity"""
         return len(self.stack)
+
+s = Stack()
+assert s.is_empty() == True
+assert len(s) == 0
+
+try:
+    s.pop()
+    assert False
+except IndexError:
+    pass
+
+s.push(1)
+assert len(s) == 1
+s.push(2)
+assert len(s) == 2
+s.push(3)
+assert s.is_empty() == False
+assert s.peek() == 3 and len(s) == 3
+
+assert s.pop() == 3
+assert len(s) == 2
+assert s.pop() == 2
+s.pop()
+assert s.is_empty() == True

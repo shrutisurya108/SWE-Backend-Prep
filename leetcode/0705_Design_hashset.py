@@ -12,9 +12,8 @@ class MyHashSet:
             self.hashset.append(key)
 
     def remove(self, key: int) -> None: # remove operation takes O(n) time, no extra space
-        for i in self.hashset:
-            if i==key:
-                self.hashset.remove(i)
+        if key in self.hashset:
+                self.hashset.remove(key)
 
     def contains(self, key: int) -> bool: # containes operation takes O(n) time, no extra space
         for i in self.hashset:

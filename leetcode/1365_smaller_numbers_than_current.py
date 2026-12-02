@@ -38,5 +38,5 @@ class Solution:
             if num not in first_index:
                 first_index[num]=i
         return [first_index[num] for num in nums]
-        # Time complexity for approach 3: O(n)
+        # Time complexity for approach 3: O(n log n)
         # Space complexity for approach 3: O(n)

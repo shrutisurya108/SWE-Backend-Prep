@@ -9,7 +9,7 @@ class OrderedStream:
 
     def insert(self, idKey: int, value: str) -> list[str]:
         # Time complexity for insert = O(n), n operations to iterate stream_list of size n
-        # Space complexity for insert = O(1), no extra space needed, return_list is expected output
+        # Space complexity for insert = O(1) amortized, no extra space needed, return_list is expected output
         indx = idKey-1
         self.stream_list[indx] = value
         return_list = []

@@ -1,6 +1,6 @@
 class Solution:
     def missingNumber(self, nums: list[int]) -> int:
-        
+
         # Approach 4: using maths formula
         # Time complexity = O(n), space complexity = O(1)
         n=len(nums)
@@ -9,14 +9,14 @@ class Solution:
         for i in nums:
             actual_nums_sum += i
         return expect_nums_sum - actual_nums_sum
-        
+
         # Approach 3: using sort(), time complexity = O(n log n), space complexity = O(1)
         # nums.sort()
         # for i in range(len(nums)):
         #     if nums[i] != i:
         #         return nums[i] - 1
         # return len(nums)
-        
+
         # Approach 2: Using set, Time complexity = O(n), space complexity = O(n)
         # n=len(nums)
         # num_set = set(nums)

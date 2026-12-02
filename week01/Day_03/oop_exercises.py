@@ -1,52 +1,4 @@
-# 1
-# BankAccount: balance stored as integer cents behind a read-only balance property;
-# deposit(cents) and withdraw(cents) raise ValueError for non-positive amounts or insufficient funds;
-# keep a history list of ("deposit", 500) tuples (watch the class-attribute trap!); __repr__.
-# Add a @classmethod from_dollars(owner, dollars: str) that converts "12.34" to 1234 cents without float (hint: decimal.Decimal, or split on ".").
-class BankAccount:
-    def __init__(self, owner, balance=0, history=None):
-        self.owner = owner
-        self._balance = balance
-        if history is None:
-            self.history = []
-
-    @property
-    def balance(self):
-        return self._balance
-
-    def deposit(self, cents):
-        if cents < 0:
-            raise ValueError("Non-positive amount for deposit!")
-        self._balance += cents
-        self.history.append(("deposit", cents))
-
-    def withdraw(self, cents):
-        if cents > self._balance:
-            raise ValueError("Insufficient funds!")
-        self._balance -= cents
-        self.history.append(("withdraw", cents))
-
-    def __repr__(self):
-        return f"{type(self).__name__}(owner: {self.owner}, balance: {self.balance}, history: {self.history})"
-
-    @classmethod
-    def from_dollars(cls, owner, dollars: str):
-        if '.' not in dollars:
-            cents = int(dollars)*100
-        else:
-            cents = (int("".join(dollars.split('.'))))
-        return cls(owner, cents)
-
-a = BankAccount(1, 100)
-assert(repr(a)) == "BankAccount(owner: 1, balance: 100, history: [])"
-a.deposit(200)
-assert(repr(a)) == "BankAccount(owner: 1, balance: 300, history: [('deposit', 200)])"
-a.withdraw(150)
-assert(repr(a)) == "BankAccount(owner: 1, balance: 150, history: [('deposit', 200), ('withdraw', 150)])"
-# a.withdraw(200) # Checked their Value error, showing correctly
-# a.deposit(-2)
-b = BankAccount.from_dollars(2, "20.00")
-assert(repr(b)) == "BankAccount(owner: 2, balance: 2000, history: [])"
+#1 implemented separately
 
 # 2
 # Money as a frozen dataclass with cents and currency;
@@ -82,7 +34,7 @@ assert len(money_set) == 1
 # this shows that 2 objects with exactly same attributes are treated as same/equal, and deduplicated when both added to a set
 
 
-# 3
+# 3: Corrections incorporated from Day_03 review
 # Notifiers: abstract Notifier with send; EmailNotifier, SMSNotifier (truncate to 160 chars), and your own SlackNotifier.
 # Write notify_all(notifiers, message) that returns a list of results.
 # Then an OrderService that receives a notifier via __init__ (composition).
@@ -116,15 +68,23 @@ class OrderService:
     def __init__(self, notifier):
         self.notifier = notifier
 
-    def make_service(self):
+    def place_order(self):
         return self.notifier.send("Message from Order Services.")
 
 service1 = OrderService(EmailNotifier())
 service2 = OrderService(SMSNotifier())
 service3 = OrderService(SlackNotifier())
-assert service1.make_service() == "Email sent: Message from Order Services."
+assert service1.place_order() == "Email sent: Message from Order Services."
 
-# Please review the exercise 3 implementation.
+class FakeNotifier(Notifier):
+    def __init__(self):
+        self.sent = []
+    def send(self, message):
+        self.sent.append(message)
+        return "ok"
+service4 = FakeNotifier()
+OrderService(service4).place_order()
+assert service4.sent == ["Message from Order Services."]
 
 
 # 4
@@ -231,6 +191,8 @@ class Cart:
     def __init__(self, items=None):
         if items is None:
             self.items = []
+        else:
+            self.items = items    #Day_03 review
 
     def add(self, item):
         self.items.append(item)
@@ -313,9 +275,24 @@ shopper2.add_item_to_cart("Jackets")
 # We should use @classmethod when the functions need to do something as the time of constructor initialization.
 # We should use static method when the function does not depend on any class or instance variable at all,
 # but should remain as a part of the class only for the logic.
+# Eg: from Day_03 review
+# Normal instance methods when they need object's data, accessed via self
+# Class methods when the method needs access to the object itself, accesed via cls
+# Static methods when the method does not need to access anything from the object or class but just logically belongs there.
+class User:
+    def __init__(self, email: str, name: str):
+        self.email, self.name = email, name
 
-# I have not understood these concepts well enough to clearly give examples.
+    @classmethod
+    def from_json(cls, payload: dict):          # alternative constructor: builds a User from an API body
+        return cls(payload["email"], payload["name"])
 
+    @staticmethod
+    def is_valid_email(email: str) -> bool:     # pure helper: no self, no cls needed
+        return "@" in email and "." in email.split("@")[-1]
+
+user = User.from_json({"email": "a@x.com", "name": "Asha"})
+User.is_valid_email("bad")                       # False — called without any User existing
 
 # 8. What's the difference between __repr__ and __str__? What happens to __hash__ when you define __eq__?
 # __repr__ gives a more developer friendly representation of any object, while __str__ gives a more user friendly view.
