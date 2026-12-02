@@ -3,11 +3,12 @@ class HashMap:
     _MAX_LOAD = 0.75
 
     def __init__(self):
-        self._buckets = [[] for _ in range(self._INITIAL_CAPACITY)]
+        self.capacity = self._INITIAL_CAPACITY
+        self._buckets = [[] for _ in range(self.capacity)]
         self._size = 0
 
     def _bucket(self, key):
-        return self._buckets[hash(key) % len(self._buckets)]
+        return self._buckets[hash(key) % (self.capacity)]
 
     def put(self, key, value):
         # amortized O(1), each resize is O(n), but resizing doubles the capacity,
@@ -19,7 +20,7 @@ class HashMap:
                 return
         bucket.append([key, value])
         self._size += 1
-        if self._size / len(self._buckets) > self._MAX_LOAD:
+        if self._size / self.capacity > self._MAX_LOAD:
             self._resize()
 
     def get(self, key):
@@ -40,7 +41,8 @@ class HashMap:
 
     def _resize(self):
         old_pairs = [pair for bucket in self._buckets for pair in bucket]
-        self._buckets = [[] for _ in range(len(self._buckets)*2)]
+        self.capacity *= 2
+        self._buckets = [[] for _ in range(self.capacity)]
         self._size = 0
         for k, v in old_pairs:
             self.put(k,v)

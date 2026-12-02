@@ -3,11 +3,12 @@ class MyHashSet:
     _MAX_LOAD = 0.75
 
     def __init__(self):
-        self._buckets = [[] for _ in range(self._INITIAL_CAPACITY)]
+        self.capacity = self._INITIAL_CAPACITY
+        self._buckets = [[] for _ in range(self.capacity)]
         self._size = 0
 
     def _bucket(self, key):
-        return self._buckets[hash(key) % len(self._buckets)]
+        return self._buckets[hash(key) % (self.capacity)]
 
     def add(self, key):
         # amortized O(1), each resize is O(n), but resizing doubles the capacity,
@@ -18,7 +19,7 @@ class MyHashSet:
                 return
         bucket.append(key)
         self._size += 1
-        if self._size / len(self._buckets) > self._MAX_LOAD:
+        if self._size / self.capacity > self._MAX_LOAD:
             self._resize()
 
     def remove(self, key):
@@ -32,7 +33,8 @@ class MyHashSet:
 
     def _resize(self):
         old_elements = [elem for bucket in self._buckets for elem in bucket]
-        self._buckets = [[] for _ in range(len(self._buckets)*2)]
+        self.capacity *=2
+        self._buckets = [[] for _ in range(self.capacity)]
         self._size = 0
         for v in old_elements:
             self.add(v)
