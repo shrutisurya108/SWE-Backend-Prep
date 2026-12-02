@@ -1,28 +1,51 @@
 class MyHashSet:
+    _INITIAL_CAPACITY = 8
+    _MAX_LOAD = 0.75
 
     def __init__(self):
-        self.hashset = []
+        self._buckets = [[] for _ in range(self._INITIAL_CAPACITY)]
+        self._size = 0
 
-    def add(self, key: int) -> None:  # add operation takes O(n) time, no extra space
-        found = False
-        for i in self.hashset:
-            if i == key:
-                found=True
-        if not found:
-            self.hashset.append(key)
+    def _bucket(self, key):
+        return self._buckets[hash(key) % len(self._buckets)]
 
-    def remove(self, key: int) -> None: # remove operation takes O(n) time, no extra space
-        if key in self.hashset:
-                self.hashset.remove(key)
+    def add(self, key):
+        # amortized O(1), each resize is O(n), but resizing doubles the capacity,
+        # so resizing happens at O(1) per insert at avg
+        bucket = self._bucket(key)
+        for element in bucket:
+            if element == key:
+                return
+        bucket.append(key)
+        self._size += 1
+        if self._size / len(self._buckets) > self._MAX_LOAD:
+            self._resize()
 
-    def contains(self, key: int) -> bool: # containes operation takes O(n) time, no extra space
-        for i in self.hashset:
-            if i == key:
+    def remove(self, key):
+        bucket = self._bucket(key)
+        for i, k in enumerate(bucket):
+            if k == key:
+                bucket.pop(i)
+                self._size -=1
+                return
+        return
+
+    def _resize(self):
+        old_elements = [elem for bucket in self._buckets for elem in bucket]
+        self._buckets = [[] for _ in range(len(self._buckets)*2)]
+        self._size = 0
+        for v in old_elements:
+            self.add(v)
+
+    def __len__(self):
+        return self._size
+
+    def contains(self, key):
+        bucket = self._bucket(key)
+        for k in bucket:
+            if k == key:
                 return True
         return False
-
-
-
 
 # Your MyHashSet object will be instantiated and called as such:
 # obj = MyHashSet()
